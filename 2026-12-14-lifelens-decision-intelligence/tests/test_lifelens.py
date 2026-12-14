@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
+import threading
 import unittest
+import urllib.request
 from datetime import date
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from backend.server import create_handler
 from lifelens.insight_engine import answer_question, compute_period_diagnostics
 from lifelens.ml_engine import (
     GoalPredictor,
@@ -92,6 +97,38 @@ class TestLifeLens(unittest.TestCase):
         self.assertIn("Sleep", explanation)
         self.assertIn("Screen Distraction", explanation)
         self.assertIn("Decision Journal Factors", explanation)
+
+    def test_rest_api_endpoints_and_simulator(self) -> None:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), create_handler(self.store))
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+        try:
+            with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=5) as resp:
+                health = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(health["status"], "ok")
+
+            with opener.open(f"http://127.0.0.1:{port}/api/dashboard", timeout=10) as resp:
+                dash = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(len(dash["logs"]), 45)
+                self.assertEqual(len(dash["clusters"]), 3)
+                self.assertEqual(len(dash["forecast"]["series"]), 14)
+
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/ask",
+                data=json.dumps({"question": "Why was my productivity lower this month?"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with opener.open(req, timeout=5) as resp:
+                ask_res = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("Deep Work", ask_res["answer"])
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

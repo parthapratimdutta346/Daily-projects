@@ -1,21 +1,37 @@
 # LifeLens – AI-powered Personal Decision Intelligence
 
-**Live App:** https://daily-projects-b8rke5tzfnfck6arscgjvx.streamlit.app/
+**Live Streamlit App:** https://daily-projects-b8rke5tzfnfck6arscgjvx.streamlit.app/
 
-An end-to-end personal decision intelligence platform built with **Python**, **SQLite**, **scikit-learn**, **XGBoost**, and **Streamlit**.
+An end-to-end personal decision intelligence platform with a **React + Vite** dashboard (`frontend/`), a **Python REST API + PostgreSQL** backend (`backend/` + `lifelens/`), and an alternative **Streamlit** UI (`app.py`).
 
-## Features
-- **Activity, Expense, Goal & Decision Logging**: Persistent SQLite store (`lifelens.db`) pre-loaded with a realistic 45-day behavioural dataset.
-- **Goal Achievement Prediction**: Trains both **XGBoost (`XGBClassifier`)** and **Random Forest (`RandomForestClassifier`)** on your goal history and recent sleep/focus/distraction habits.
-- **Behavioural Pattern Clustering**: Uses **KMeans** to segment days into *Peak Flow Days*, *Balanced Routine*, and *Fatigue & High-Spend Drift*.
-- **Time-Series Forecasting**: Uses `Ridge` regression with rolling 7-day momentum and weekday seasonality to forecast the next 14 days of productivity and expenses.
-- **Data-Grounded Natural-Language Q&A**: Ask *"Why was my productivity lower this month?"* and receive an explanation backed by your actual period deltas, Pearson correlations, cluster shifts, and decision journal outcomes (with optional LLM narrative enhancement when `OPENAI_API_KEY` or `NVIDIA_API_KEY` is set).
+## Architecture
+- **Frontend (`frontend/`)**: React 18 + Vite glassmorphic telemetry UI with custom SVG time-series forecast charts, KMeans cluster breakdown, live XGBoost vs. Random Forest "What-If" goal simulator, Decision Journal, and *Ask LifeLens* Q&A.
+- **Backend (`backend/` & `lifelens/`)**:
+  - `backend/schema.sql` & `lifelens/storage.py`: **PostgreSQL** (`psycopg`) persistence with automatic SQLite local fallback (`lifelens.db`), seeded with 45 days of realistic activity/expense logs, goals, and decisions.
+  - `lifelens/ml_engine.py`: **XGBoost (`XGBClassifier`)** & **Random Forest (`RandomForestClassifier`)** goal prediction, **KMeans** behavioural clustering, and **Ridge** 14-day time-series forecasting.
+  - `lifelens/insight_engine.py`: Data-grounded Q&A answering *"Why was my productivity lower this month?"* using actual period deltas, Pearson correlations, cluster shifts, and decision outcomes (with optional OpenAI/NVIDIA LLM narrative polish).
+  - `backend/server.py`: Python REST API (`GET /api/health`, `GET /api/dashboard`, `POST /api/logs`, `POST /api/goals`, `POST /api/goals/simulate`, `POST /api/decisions`, `POST /api/ask`) that also serves the built React app (`frontend/dist`).
 
-## Run Locally
+## Run Full Stack (React + Python + PostgreSQL)
 
+### Option 1: Docker Compose (PostgreSQL 16 + Python API + Built React UI)
+```bash
+cd frontend && npm install && npm run build && cd ..
+docker compose up --build
+```
+Then open `http://localhost:8000`.
+
+### Option 2: Local Python + React Dev Server
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+# Optional for PostgreSQL: set DATABASE_URL=postgresql://lifelens:lifelens_dev_password@localhost:5432/lifelens
+python -m backend.server
+```
+In a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
 ## Run Tests

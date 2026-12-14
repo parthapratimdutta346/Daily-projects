@@ -1,7 +1,8 @@
-"""SQLite persistence and realistic demo dataset generator for LifeLens."""
+"""PostgreSQL + SQLite persistence and realistic demo dataset generator for LifeLens."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -15,14 +16,31 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "lifelens.db"
 
 
 class LifeLensStore:
-    """SQLite storage for daily activity/expense logs, goals, and decision journal."""
+    """Storage for daily activity/expense logs, goals, and decision journal (PostgreSQL or SQLite)."""
 
-    def __init__(self, db_path: str | Path = DEFAULT_DB_PATH) -> None:
+    def __init__(self, db_path: str | Path = DEFAULT_DB_PATH, database_url: str | None = None) -> None:
+        self.database_url = (database_url if database_url is not None else os.environ.get("DATABASE_URL", "")).strip()
+        self.use_postgres = self.database_url.startswith("postgres")
+        self.backend_name = "postgresql" if self.use_postgres else "sqlite"
         self.db_path = Path(db_path)
         self.init_schema()
 
+    def _ph(self) -> str:
+        return "%s" if self.use_postgres else "?"
+
     @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
+    def _connect(self) -> Iterator[Any]:
+        if self.use_postgres:
+            import psycopg  # type: ignore
+            from psycopg.rows import dict_row  # type: ignore
+
+            conn = psycopg.connect(self.database_url, row_factory=dict_row)
+            try:
+                yield conn
+            finally:
+                conn.close()
+            return
+
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         try:
@@ -31,6 +49,15 @@ class LifeLensStore:
             conn.close()
 
     def init_schema(self) -> None:
+        if self.use_postgres:
+            schema_path = Path(__file__).resolve().parent.parent / "backend" / "schema.sql"
+            schema_sql = schema_path.read_text(encoding="utf-8")
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(schema_sql)
+                conn.commit()
+            return
+
         with self._connect() as conn:
             conn.executescript(
                 """
@@ -74,7 +101,10 @@ class LifeLensStore:
 
     def is_empty(self) -> bool:
         with self._connect() as conn:
-            cnt = conn.execute("SELECT COUNT(*) FROM daily_logs").fetchone()[0]
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) AS cnt FROM daily_logs")
+            row = cur.fetchone()
+            cnt = row["cnt"] if isinstance(row, dict) or hasattr(row, "keys") else row[0]
             return int(cnt) == 0
 
     def seed_demo_data(self, reference_date: date | None = None, force: bool = False) -> None:
@@ -83,16 +113,16 @@ class LifeLensStore:
 
         if force:
             with self._connect() as conn:
-                conn.execute("DELETE FROM daily_logs")
-                conn.execute("DELETE FROM goals")
-                conn.execute("DELETE FROM decisions")
+                cur = conn.cursor()
+                cur.execute("DELETE FROM daily_logs")
+                cur.execute("DELETE FROM goals")
+                cur.execute("DELETE FROM decisions")
                 conn.commit()
 
         today = reference_date or date.today()
         rng = np.random.default_rng(2026)
 
         rows = []
-        # 45 days: days 0..29 (prior baseline, strong habits); days 30..44 (recent 15 days with sleep/distraction dip)
         for offset in range(44, -1, -1):
             d = today - timedelta(days=offset)
             is_recent_dip = offset < 15
@@ -106,15 +136,11 @@ class LifeLensStore:
                     8.0,
                 )
             )
-            exercise = int(
-                np.clip(rng.normal(18 if is_recent_dip else 42, 14), 0, 90)
-            )
+            exercise = int(np.clip(rng.normal(18 if is_recent_dip else 42, 14), 0, 90))
             distraction = float(
                 np.clip(rng.normal(3.6 if is_recent_dip else 1.7, 0.55) + (0.5 if is_weekend else 0.0), 0.3, 7.0)
             )
-            mood = int(
-                np.clip(round(4.5 + 0.55 * sleep + 0.02 * exercise - 0.35 * distraction), 2, 10)
-            )
+            mood = int(np.clip(round(4.5 + 0.55 * sleep + 0.02 * exercise - 0.35 * distraction), 2, 10))
             productivity = int(
                 np.clip(
                     round(28 + 8.5 * deep_work + 4.2 * sleep + 0.22 * exercise - 6.5 * distraction + rng.normal(0, 3.0)),
@@ -210,27 +236,33 @@ class LifeLensStore:
             ),
         ]
 
+        ph = self._ph()
         with self._connect() as conn:
-            conn.executemany(
-                """
-                INSERT OR REPLACE INTO daily_logs
-                (log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                rows,
-            )
-            conn.executemany(
-                """
-                INSERT INTO goals (title, category, weekly_hours_committed, streak_days, difficulty, status)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
+            cur = conn.cursor()
+            if self.use_postgres:
+                upsert_sql = (
+                    f"INSERT INTO daily_logs "
+                    f"(log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes) "
+                    f"VALUES ({', '.join([ph] * 9)}) "
+                    f"ON CONFLICT (log_date) DO UPDATE SET "
+                    f"sleep_hours=EXCLUDED.sleep_hours, deep_work_hours=EXCLUDED.deep_work_hours, "
+                    f"exercise_mins=EXCLUDED.exercise_mins, screen_distraction_hours=EXCLUDED.screen_distraction_hours, "
+                    f"mood_score=EXCLUDED.mood_score, productivity_score=EXCLUDED.productivity_score, "
+                    f"expenses=EXCLUDED.expenses, notes=EXCLUDED.notes"
+                )
+            else:
+                upsert_sql = (
+                    f"INSERT OR REPLACE INTO daily_logs "
+                    f"(log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes) "
+                    f"VALUES ({', '.join([ph] * 9)})"
+                )
+            cur.executemany(upsert_sql, rows)
+            cur.executemany(
+                f"INSERT INTO goals (title, category, weekly_hours_committed, streak_days, difficulty, status) VALUES ({', '.join([ph] * 6)})",
                 goals,
             )
-            conn.executemany(
-                """
-                INSERT INTO decisions (decision_date, category, title, chosen_option, expected_outcome, actual_outcome, outcome_rating, lessons_learned)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+            cur.executemany(
+                f"INSERT INTO decisions (decision_date, category, title, chosen_option, expected_outcome, actual_outcome, outcome_rating, lessons_learned) VALUES ({', '.join([ph] * 8)})",
                 decisions,
             )
             conn.commit()
@@ -247,13 +279,28 @@ class LifeLensStore:
         expenses: float,
         notes: str = "",
     ) -> None:
+        ph = self._ph()
         with self._connect() as conn:
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO daily_logs
-                (log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+            cur = conn.cursor()
+            if self.use_postgres:
+                sql = (
+                    f"INSERT INTO daily_logs "
+                    f"(log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes) "
+                    f"VALUES ({', '.join([ph] * 9)}) "
+                    f"ON CONFLICT (log_date) DO UPDATE SET "
+                    f"sleep_hours=EXCLUDED.sleep_hours, deep_work_hours=EXCLUDED.deep_work_hours, "
+                    f"exercise_mins=EXCLUDED.exercise_mins, screen_distraction_hours=EXCLUDED.screen_distraction_hours, "
+                    f"mood_score=EXCLUDED.mood_score, productivity_score=EXCLUDED.productivity_score, "
+                    f"expenses=EXCLUDED.expenses, notes=EXCLUDED.notes"
+                )
+            else:
+                sql = (
+                    f"INSERT OR REPLACE INTO daily_logs "
+                    f"(log_date, sleep_hours, deep_work_hours, exercise_mins, screen_distraction_hours, mood_score, productivity_score, expenses, notes) "
+                    f"VALUES ({', '.join([ph] * 9)})"
+                )
+            cur.execute(
+                sql,
                 (
                     log_date,
                     sleep_hours,
@@ -270,7 +317,10 @@ class LifeLensStore:
 
     def get_daily_logs_df(self) -> pd.DataFrame:
         with self._connect() as conn:
-            df = pd.read_sql_query("SELECT * FROM daily_logs ORDER BY log_date ASC", conn)
+            cur = conn.cursor()
+            cur.execute("SELECT * FROM daily_logs ORDER BY log_date ASC")
+            rows = [dict(r) for r in cur.fetchall()]
+        df = pd.DataFrame(rows)
         if not df.empty:
             df["log_date"] = pd.to_datetime(df["log_date"])
         return df
@@ -284,25 +334,37 @@ class LifeLensStore:
         difficulty: int,
         status: str = "active",
     ) -> int:
+        ph = self._ph()
         with self._connect() as conn:
-            cur = conn.execute(
-                """
-                INSERT INTO goals (title, category, weekly_hours_committed, streak_days, difficulty, status)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (title, category, weekly_hours_committed, streak_days, difficulty, status),
-            )
+            cur = conn.cursor()
+            if self.use_postgres:
+                cur.execute(
+                    f"INSERT INTO goals (title, category, weekly_hours_committed, streak_days, difficulty, status) VALUES ({', '.join([ph] * 6)}) RETURNING id",
+                    (title, category, weekly_hours_committed, streak_days, difficulty, status),
+                )
+                gid = int(cur.fetchone()["id"])
+            else:
+                cur.execute(
+                    f"INSERT INTO goals (title, category, weekly_hours_committed, streak_days, difficulty, status) VALUES ({', '.join([ph] * 6)})",
+                    (title, category, weekly_hours_committed, streak_days, difficulty, status),
+                )
+                gid = int(cur.lastrowid)
             conn.commit()
-            return int(cur.lastrowid)
+            return gid
 
     def update_goal_status(self, goal_id: int, status: str) -> None:
+        ph = self._ph()
         with self._connect() as conn:
-            conn.execute("UPDATE goals SET status = ? WHERE id = ?", (status, goal_id))
+            cur = conn.cursor()
+            cur.execute(f"UPDATE goals SET status = {ph} WHERE id = {ph}", (status, goal_id))
             conn.commit()
 
     def get_goals_df(self) -> pd.DataFrame:
         with self._connect() as conn:
-            return pd.read_sql_query("SELECT * FROM goals ORDER BY id DESC", conn)
+            cur = conn.cursor()
+            cur.execute("SELECT * FROM goals ORDER BY id DESC")
+            rows = [dict(r) for r in cur.fetchall()]
+        return pd.DataFrame(rows)
 
     def add_decision(
         self,
@@ -315,40 +377,57 @@ class LifeLensStore:
         outcome_rating: int = 0,
         lessons_learned: str = "",
     ) -> int:
+        ph = self._ph()
         with self._connect() as conn:
-            cur = conn.execute(
-                """
-                INSERT INTO decisions (decision_date, category, title, chosen_option, expected_outcome, actual_outcome, outcome_rating, lessons_learned)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    decision_date,
-                    category,
-                    title,
-                    chosen_option,
-                    expected_outcome,
-                    actual_outcome,
-                    outcome_rating,
-                    lessons_learned,
-                ),
-            )
+            cur = conn.cursor()
+            if self.use_postgres:
+                cur.execute(
+                    f"INSERT INTO decisions (decision_date, category, title, chosen_option, expected_outcome, actual_outcome, outcome_rating, lessons_learned) VALUES ({', '.join([ph] * 8)}) RETURNING id",
+                    (
+                        decision_date,
+                        category,
+                        title,
+                        chosen_option,
+                        expected_outcome,
+                        actual_outcome,
+                        outcome_rating,
+                        lessons_learned,
+                    ),
+                )
+                did = int(cur.fetchone()["id"])
+            else:
+                cur.execute(
+                    f"INSERT INTO decisions (decision_date, category, title, chosen_option, expected_outcome, actual_outcome, outcome_rating, lessons_learned) VALUES ({', '.join([ph] * 8)})",
+                    (
+                        decision_date,
+                        category,
+                        title,
+                        chosen_option,
+                        expected_outcome,
+                        actual_outcome,
+                        outcome_rating,
+                        lessons_learned,
+                    ),
+                )
+                did = int(cur.lastrowid)
             conn.commit()
-            return int(cur.lastrowid)
+            return did
 
     def update_decision_outcome(
         self, decision_id: int, actual_outcome: str, outcome_rating: int, lessons_learned: str
     ) -> None:
+        ph = self._ph()
         with self._connect() as conn:
-            conn.execute(
-                """
-                UPDATE decisions
-                SET actual_outcome = ?, outcome_rating = ?, lessons_learned = ?
-                WHERE id = ?
-                """,
+            cur = conn.cursor()
+            cur.execute(
+                f"UPDATE decisions SET actual_outcome = {ph}, outcome_rating = {ph}, lessons_learned = {ph} WHERE id = {ph}",
                 (actual_outcome, outcome_rating, lessons_learned, decision_id),
             )
             conn.commit()
 
     def get_decisions_df(self) -> pd.DataFrame:
         with self._connect() as conn:
-            return pd.read_sql_query("SELECT * FROM decisions ORDER BY decision_date DESC, id DESC", conn)
+            cur = conn.cursor()
+            cur.execute("SELECT * FROM decisions ORDER BY decision_date DESC, id DESC")
+            rows = [dict(r) for r in cur.fetchall()]
+        return pd.DataFrame(rows)
