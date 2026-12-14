@@ -106,6 +106,11 @@ class TestLifeLens(unittest.TestCase):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
         try:
+            with opener.open(f"http://127.0.0.1:{port}/", timeout=5) as resp:
+                html = resp.read().decode("utf-8")
+                self.assertEqual(resp.status, 200)
+                self.assertIn("LifeLens", html)
+
             with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=5) as resp:
                 health = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(resp.status, 200)
