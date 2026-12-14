@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+*.db
 node_modules/
 *.class
 .DS_Store
