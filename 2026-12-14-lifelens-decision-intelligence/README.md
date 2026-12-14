@@ -1,4 +1,4 @@
-# LifeLens — AI-Powered Personal Decision Intelligence
+# LifeLens – AI-powered Personal Decision Intelligence
 
 An end-to-end personal decision intelligence platform built with **Python**, **SQLite**, **scikit-learn**, **XGBoost**, and **Streamlit**.
 

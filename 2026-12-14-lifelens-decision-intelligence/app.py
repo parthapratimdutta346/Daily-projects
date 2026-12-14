@@ -16,7 +16,7 @@ from lifelens.ml_engine import (
 from lifelens.storage import LifeLensStore
 
 st.set_page_config(
-    page_title="LifeLens — Personal Decision Intelligence",
+    page_title="LifeLens – AI-powered Personal Decision Intelligence",
     page_icon=":material/psychology:",
     layout="wide",
 )
@@ -31,7 +31,7 @@ def get_store() -> LifeLensStore:
 
 store = get_store()
 
-st.title("LifeLens — Personal Decision Intelligence")
+st.title("LifeLens – AI-powered Personal Decision Intelligence")
 st.caption(
     "Record daily habits, expenses, goals, and decisions. Analyze behaviour clusters, predict goal success with XGBoost & Random Forest, forecast trends, and ask questions grounded in your actual records."
 )
