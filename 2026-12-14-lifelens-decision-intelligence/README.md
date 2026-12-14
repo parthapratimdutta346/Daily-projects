@@ -1,5 +1,7 @@
 # LifeLens – AI-powered Personal Decision Intelligence
 
+**Live App:** https://daily-projects-b8rke5tzfnfck6arscgjvx.streamlit.app/
+
 An end-to-end personal decision intelligence platform built with **Python**, **SQLite**, **scikit-learn**, **XGBoost**, and **Streamlit**.
 
 ## Features
