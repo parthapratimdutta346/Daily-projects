@@ -1,5 +1,6 @@
 # LifeLens – AI-powered Personal Decision Intelligence
 
+**Live Full-Stack App (React + Python + PostgreSQL on Render):** https://lifelens-ai-q07m.onrender.com/  
 **Live Streamlit App:** https://daily-projects-b8rke5tzfnfck6arscgjvx.streamlit.app/
 
 An end-to-end personal decision intelligence platform with a **React + Vite** dashboard (`frontend/`), a **Python REST API + PostgreSQL** backend (`backend/` + `lifelens/`), and an alternative **Streamlit** UI (`app.py`).

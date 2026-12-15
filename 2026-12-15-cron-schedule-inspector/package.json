@@ -1,0 +1,22 @@
+{
+  "name": "cron-schedule-inspector",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js CLI and library to validate 5-field cron expressions, explain them in plain English, simulate upcoming runs across timezones, and detect schedule collisions.",
+  "type": "module",
+  "main": "src/cron.js",
+  "bin": {
+    "cron-inspect": "./src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.js inspect \"*/15 9-17 * * 1-5\" --count 5 --tz Asia/Kolkata"
+  },
+  "keywords": [
+    "cron",
+    "scheduler",
+    "cli",
+    "timezone",
+    "nodejs"
+  ],
+  "license": "MIT"
+}

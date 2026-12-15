@@ -29,6 +29,45 @@ const NAV_ITEMS = [
   { id: 'journal', label: 'Decision Journal', icon: BookOpen }
 ];
 
+function renderFormattedText(text) {
+  const lines = String(text || '').split('\n');
+  const formatInline = (line) =>
+    line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i} style={{ color: '#f8fafc' }}>{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith('`') && part.endsWith('`')) {
+        return (
+          <code key={i} className="mono" style={{ background: 'rgba(148,163,184,0.16)', padding: '1px 5px', borderRadius: 4, fontSize: '0.84em', color: '#38bdf8' }}>
+            {part.slice(1, -1)}
+          </code>
+        );
+      }
+      return part;
+    });
+
+  return lines.map((raw, idx) => {
+    const line = raw.trim();
+    if (!line) return <div key={idx} style={{ height: 6 }} />;
+    if (line === '---') return <hr key={idx} style={{ borderColor: 'rgba(148,163,184,0.15)', margin: '8px 0' }} />;
+    if (line.startsWith('#### ')) {
+      return <h4 key={idx} style={{ color: '#34d399', fontSize: '0.92rem', marginTop: 8, marginBottom: 3 }}>{line.slice(5)}</h4>;
+    }
+    if (line.startsWith('### ')) {
+      return <h3 key={idx} style={{ color: '#f8fafc', fontSize: '1rem', marginBottom: 4 }}>{line.slice(4)}</h3>;
+    }
+    if (line.startsWith('- ')) {
+      return (
+        <div key={idx} style={{ paddingLeft: 12, position: 'relative', marginBottom: 3, color: '#cbd5e1' }}>
+          <span style={{ position: 'absolute', left: 0, color: '#34d399' }}>•</span>
+          {formatInline(line.slice(2))}
+        </div>
+      );
+    }
+    return <p key={idx} style={{ marginBottom: 4, color: '#cbd5e1' }}>{formatInline(line)}</p>;
+  });
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
   const [data, setData] = useState(null);
@@ -289,8 +328,8 @@ export default function App() {
 
                     <div className="chat-box">
                       {chatHistory.map((m, idx) => (
-                        <div key={idx} className={`chat-msg ${m.role}`}>
-                          {m.content}
+                        <div key={idx} className={`chat-msg ${m.role}`} style={{ whiteSpace: m.role === 'user' ? 'pre-wrap' : 'normal' }}>
+                          {m.role === 'user' ? m.content : renderFormattedText(m.content)}
                         </div>
                       ))}
                     </div>
