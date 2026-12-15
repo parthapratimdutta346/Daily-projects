@@ -282,7 +282,8 @@ def run_server(host: str = "127.0.0.1", port: int = 8000) -> None:
 
 
 if __name__ == "__main__":
+    default_host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
     run_server(
-        host=os.environ.get("LIFELENS_HOST", "127.0.0.1"),
-        port=int(os.environ.get("LIFELENS_PORT", "8000")),
+        host=os.environ.get("LIFELENS_HOST") or default_host,
+        port=int(os.environ.get("PORT") or os.environ.get("LIFELENS_PORT") or "8000"),
     )

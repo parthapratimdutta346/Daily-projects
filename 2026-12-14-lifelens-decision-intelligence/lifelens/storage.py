@@ -19,8 +19,11 @@ class LifeLensStore:
     """Storage for daily activity/expense logs, goals, and decision journal (PostgreSQL or SQLite)."""
 
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH, database_url: str | None = None) -> None:
-        self.database_url = (database_url if database_url is not None else os.environ.get("DATABASE_URL", "")).strip()
-        self.use_postgres = self.database_url.startswith("postgres")
+        raw_url = (database_url if database_url is not None else os.environ.get("DATABASE_URL", "")).strip()
+        if raw_url.startswith("postgres://"):
+            raw_url = "postgresql://" + raw_url[len("postgres://") :]
+        self.database_url = raw_url
+        self.use_postgres = self.database_url.startswith("postgresql://")
         self.backend_name = "postgresql" if self.use_postgres else "sqlite"
         self.db_path = Path(db_path)
         self.init_schema()
