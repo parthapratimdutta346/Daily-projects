@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rate Limiter &amp; Traffic Shaping Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">HTML / CSS / JavaScript &middot; Zero-Dependency Simulator</span>
+        <h1>Rate Limiter &amp; Traffic Shaping Lab</h1>
+        <p>
+          Compare <strong>Token Bucket</strong>, <strong>Leaky Bucket</strong>,
+          <strong>Fixed Window</strong>, and <strong>Sliding Window Log</strong> side-by-side
+          under live bursts, steady traffic, and boundary spikes.
+        </p>
+      </div>
+      <div class="preset-group" aria-label="Quick presets">
+        <button type="button" class="btn btn-ghost" data-preset="steady">Steady API</button>
+        <button type="button" class="btn btn-ghost" data-preset="burst">Burst Heavy</button>
+        <button type="button" class="btn btn-ghost" data-preset="strict">Strict Throttle</button>
+        <button type="button" id="resetBtn" class="btn btn-danger">Reset</button>
+      </div>
+    </header>
+
+    <section class="controls-panel" aria-label="Simulation controls">
+      <div class="sliders-grid">
+        <label class="control-item">
+          <div class="control-label">
+            <span>Capacity / Limit</span>
+            <strong id="capacityVal">6 req</strong>
+          </div>
+          <input id="capacityInput" type="range" min="2" max="20" step="1" value="6" />
+        </label>
+
+        <label class="control-item">
+          <div class="control-label">
+            <span>Refill / Leak Rate</span>
+            <strong id="rateVal">2.0 req/s</strong>
+          </div>
+          <input id="rateInput" type="range" min="0.5" max="10" step="0.5" value="2" />
+        </label>
+
+        <label class="control-item">
+          <div class="control-label">
+            <span>Window Duration</span>
+            <strong id="windowVal">4000 ms</strong>
+          </div>
+          <input id="windowInput" type="range" min="1000" max="10000" step="500" value="4000" />
+        </label>
+
+        <label class="control-item">
+          <div class="control-label">
+            <span>Auto Traffic Generator</span>
+            <strong id="rpsVal">Off (0 req/s)</strong>
+          </div>
+          <input id="rpsInput" type="range" min="0" max="15" step="1" value="0" />
+        </label>
+      </div>
+
+      <div class="action-bar">
+        <div class="trigger-buttons">
+          <button type="button" id="sendOneBtn" class="btn btn-primary">Send 1 Request</button>
+          <button type="button" id="burst5Btn" class="btn btn-secondary">Burst &times;5</button>
+          <button type="button" id="burst12Btn" class="btn btn-secondary">Burst &times;12</button>
+          <button type="button" id="boundaryDemoBtn" class="btn btn-accent">
+            Run Boundary Spike Demo
+          </button>
+        </div>
+        <div class="summary-pill" id="globalSummary">
+          Total Sent: <strong>0</strong>
+        </div>
+      </div>
+    </section>
+
+    <main class="algorithms-grid">
+      <article class="algo-card" data-algo="tokenBucket">
+        <div class="card-header">
+          <div>
+            <h2>Token Bucket</h2>
+            <p class="subtitle">Allows bursts up to capacity; refills steadily.</p>
+          </div>
+          <span class="badge" id="tokenBucketState">6 / 6 tokens</span>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill meter-token" id="tokenBucketMeter" style="width: 100%"></div>
+        </div>
+        <canvas id="tokenBucketCanvas" width="460" height="84" aria-label="Token bucket timeline"></canvas>
+        <div class="stats-row">
+          <span class="stat-allow">200 OK: <strong id="tokenBucketAllowed">0</strong></span>
+          <span class="stat-deny">429 Limited: <strong id="tokenBucketRejected">0</strong></span>
+          <span class="stat-rate">Pass: <strong id="tokenBucketRate">100%</strong></span>
+        </div>
+      </article>
+
+      <article class="algo-card" data-algo="leakyBucket">
+        <div class="card-header">
+          <div>
+            <h2>Leaky Bucket</h2>
+            <p class="subtitle">Smooths output by draining queue at constant rate.</p>
+          </div>
+          <span class="badge" id="leakyBucketState">0 / 6 queued</span>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill meter-leaky" id="leakyBucketMeter" style="width: 0%"></div>
+        </div>
+        <canvas id="leakyBucketCanvas" width="460" height="84" aria-label="Leaky bucket timeline"></canvas>
+        <div class="stats-row">
+          <span class="stat-allow">200 OK: <strong id="leakyBucketAllowed">0</strong></span>
+          <span class="stat-deny">429 Limited: <strong id="leakyBucketRejected">0</strong></span>
+          <span class="stat-rate">Pass: <strong id="leakyBucketRate">100%</strong></span>
+        </div>
+      </article>
+
+      <article class="algo-card" data-algo="fixedWindow">
+        <div class="card-header">
+          <div>
+            <h2>Fixed Window Counter</h2>
+            <p class="subtitle">Resets count on fixed boundary; vulnerable to 2&times; edge spike.</p>
+          </div>
+          <span class="badge" id="fixedWindowState">0 / 6 used</span>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill meter-fixed" id="fixedWindowMeter" style="width: 0%"></div>
+        </div>
+        <canvas id="fixedWindowCanvas" width="460" height="84" aria-label="Fixed window timeline"></canvas>
+        <div class="stats-row">
+          <span class="stat-allow">200 OK: <strong id="fixedWindowAllowed">0</strong></span>
+          <span class="stat-deny">429 Limited: <strong id="fixedWindowRejected">0</strong></span>
+          <span class="stat-rate">Pass: <strong id="fixedWindowRate">100%</strong></span>
+        </div>
+      </article>
+
+      <article class="algo-card" data-algo="slidingWindow">
+        <div class="card-header">
+          <div>
+            <h2>Sliding Window Log</h2>
+            <p class="subtitle">Tracks trailing timestamp log; eliminates boundary bursts.</p>
+          </div>
+          <span class="badge" id="slidingWindowState">0 / 6 active</span>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill meter-sliding" id="slidingWindowMeter" style="width: 0%"></div>
+        </div>
+        <canvas id="slidingWindowCanvas" width="460" height="84" aria-label="Sliding window timeline"></canvas>
+        <div class="stats-row">
+          <span class="stat-allow">200 OK: <strong id="slidingWindowAllowed">0</strong></span>
+          <span class="stat-deny">429 Limited: <strong id="slidingWindowRejected">0</strong></span>
+          <span class="stat-rate">Pass: <strong id="slidingWindowRate">100%</strong></span>
+        </div>
+      </article>
+    </main>
+
+    <section class="log-panel" aria-label="Request decision trace">
+      <div class="log-header">
+        <h2>Recent Request Trace</h2>
+        <span class="legend">
+          <i class="dot dot-allow"></i> 200 Allowed
+          <i class="dot dot-deny"></i> 429 Throttled (Retry-After)
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Token Bucket</th>
+              <th>Leaky Bucket</th>
+              <th>Fixed Window</th>
+              <th>Sliding Window</th>
+            </tr>
+          </thead>
+          <tbody id="traceBody">
+            <tr>
+              <td colspan="6" class="empty-row">Click "Send 1 Request", trigger a burst, or raise Auto Traffic RPS to inspect decisions.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="src/limiters.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

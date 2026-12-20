@@ -1,0 +1,7 @@
+feat(api): add cursor-based pagination for projects endpoint
+fix(parser): handle CRLF line endings in commit logs
+perf(cache): avoid redundant regex compilation on hot path
+feat(cli)!: rename --input flag to --commits
+BREAKING CHANGE: Scripts using --input must migrate to --commits.
+docs: document range operator syntax in README
+chore: refresh sample commit history

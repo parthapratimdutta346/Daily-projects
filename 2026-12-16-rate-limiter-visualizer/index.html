@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Rate Limiter &amp; Burst Visualizer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Traffic Control Lab</p>
+        <h1>API Rate Limiter &amp; Burst Visualizer</h1>
+        <p class="subtitle">
+          Compare Token Bucket, Leaky Bucket, Fixed Window Counter, and Sliding Window Log against real-time bursts and boundary spikes.
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-play" class="btn btn-primary" type="button">Replay Trace</button>
+        <button id="btn-reset" class="btn btn-ghost" type="button">Clear Trace</button>
+      </div>
+    </header>
+
+    <main class="layout-grid">
+      <section class="panel controls-panel" aria-label="Configuration">
+        <div class="panel-header">
+          <h2>Policy &amp; Traffic Controls</h2>
+          <span class="badge" id="active-mode-badge">Comparison Mode</span>
+        </div>
+
+        <div class="control-group">
+          <label for="algorithm-select">Focused Algorithm</label>
+          <select id="algorithm-select">
+            <option value="token-bucket">Token Bucket</option>
+            <option value="leaky-bucket">Leaky Bucket</option>
+            <option value="fixed-window" selected>Fixed Window Counter</option>
+            <option value="sliding-window">Sliding Window Log</option>
+          </select>
+          <p class="hint" id="algorithm-summary"></p>
+        </div>
+
+        <div class="slider-grid">
+          <div class="control-group">
+            <div class="label-row">
+              <label for="limit-input">Request Limit / Capacity</label>
+              <output id="limit-value">5</output>
+            </div>
+            <input id="limit-input" type="range" min="2" max="15" step="1" value="5" />
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="window-input">Window / Refill Span (s)</label>
+              <output id="window-value">5s</output>
+            </div>
+            <input id="window-input" type="range" min="2" max="15" step="1" value="5" />
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="rate-input">Bucket Refill / Drain Rate</label>
+              <output id="rate-value">1.0 req/s</output>
+            </div>
+            <input id="rate-input" type="range" min="0.5" max="5" step="0.5" value="1" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="control-group">
+          <span class="section-label">Traffic Presets</span>
+          <div class="preset-grid">
+            <button class="btn btn-chip active" data-preset="boundary-spike" type="button">Boundary Spike (2x)</button>
+            <button class="btn btn-chip" data-preset="flash-crowd" type="button">Flash Crowd</button>
+            <button class="btn btn-chip" data-preset="steady" type="button">Steady Stream</button>
+            <button class="btn btn-chip" data-preset="periodic-bursts" type="button">Periodic Bursts</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="section-label">Manual Request Injector (Live Clock)</span>
+          <div class="injector-row">
+            <button class="btn btn-secondary" data-burst="1" type="button">+1 Req</button>
+            <button class="btn btn-secondary" data-burst="3" type="button">+3 Burst</button>
+            <button class="btn btn-secondary" data-burst="6" type="button">+6 Spike</button>
+            <button class="btn btn-ghost" id="btn-advance-time" type="button">+2s Wait</button>
+          </div>
+          <p class="hint">
+            Virtual clock: <strong id="virtual-clock">0.00s</strong> &middot; Total requests in trace: <strong id="trace-count">0</strong>
+          </p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="control-group">
+          <div class="panel-header compact">
+            <h3>HTTP Response Headers</h3>
+            <span class="status-pill" id="latest-status-pill">--</span>
+          </div>
+          <pre class="headers-box" id="headers-preview">Trigger or select a request to inspect headers.</pre>
+        </div>
+      </section>
+
+      <section class="visual-column">
+        <section class="panel" aria-label="Focused Algorithm Timeline">
+          <div class="panel-header">
+            <div>
+              <h2 id="timeline-title">Focused Timeline</h2>
+              <p class="hint" id="timeline-subtitle">Green dots = 200 OK, Red dots = 429 Too Many Requests, Line = Bucket / Window Saturation</p>
+            </div>
+            <div class="kpi-strip" id="focused-kpis"></div>
+          </div>
+          <div class="chart-wrapper">
+            <svg id="timeline-svg" viewBox="0 0 820 270" preserveAspectRatio="none" role="img" aria-label="Rate limiter request timeline chart"></svg>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Algorithm Comparison">
+          <div class="panel-header">
+            <div>
+              <h2>Side-by-Side Comparison (Same Traffic Trace)</h2>
+              <p class="hint">See how each algorithm handles the exact same sequence of timestamps.</p>
+            </div>
+          </div>
+          <div class="comparison-grid" id="comparison-grid"></div>
+        </section>
+
+        <section class="panel" aria-label="Event Log">
+          <div class="panel-header">
+            <h2>Request Decision Log</h2>
+            <span class="hint">Click any row to preview its HTTP response headers</span>
+          </div>
+          <div class="table-scroll">
+            <table class="event-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th>Remaining</th>
+                  <th>Saturation</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="event-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="./src/rateLimiter.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>

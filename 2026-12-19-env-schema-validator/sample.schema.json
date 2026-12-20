@@ -1,0 +1,46 @@
+{
+  "APP_ENV": {
+    "type": "enum",
+    "choices": ["development", "staging", "production"],
+    "required": true,
+    "description": "Deployment environment"
+  },
+  "PORT": {
+    "type": "port",
+    "default": 8080,
+    "description": "HTTP server listen port"
+  },
+  "DEBUG": {
+    "type": "bool",
+    "default": false,
+    "description": "Enable verbose debug logging"
+  },
+  "WORKERS": {
+    "type": "int",
+    "default": 4,
+    "min": 1,
+    "max": 64,
+    "description": "Worker thread count"
+  },
+  "REQUEST_TIMEOUT_SEC": {
+    "type": "float",
+    "default": 5.0,
+    "min": 0.5,
+    "max": 60.0,
+    "description": "Upstream request timeout in seconds"
+  },
+  "DATABASE_URL": {
+    "type": "url",
+    "required": true,
+    "secret": true,
+    "description": "Primary Postgres connection string"
+  },
+  "API_KEY": {
+    "type": "string",
+    "required": true,
+    "secret": true,
+    "min_length": 12,
+    "pattern": "^sk_[a-z]+_[A-Za-z0-9]+$",
+    "description": "Service API key"
+  }
+}

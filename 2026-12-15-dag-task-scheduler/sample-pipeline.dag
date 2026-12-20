@@ -1,0 +1,12 @@
+# Sample Microservice CI/CD & Release DAG
+task checkout        2
+task restore-cache   3  after checkout
+task lint            3  after restore-cache
+task compile-shared  7  after restore-cache
+task build-auth-svc  6  after compile-shared
+task build-order-svc 9  after compile-shared
+task build-gateway   5  after build-auth-svc, build-order-svc
+task unit-tests      6  after build-auth-svc, build-order-svc, lint
+task integration     8  after build-gateway, unit-tests
+task docker-push     4  after integration
+task deploy-prod     3  after docker-push
