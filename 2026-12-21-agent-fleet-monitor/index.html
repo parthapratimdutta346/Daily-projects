@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Fleet Monitor — Multi-Agent Orchestrator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" id="liveDot"></span>
+        <div>
+          <h1>Agent Fleet Monitor</h1>
+          <p class="subtitle">Zero-dependency multi-agent orchestrator · inspired by GitHub Trending</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <span class="tick-badge" id="tickBadge">Tick 0</span>
+        <button id="playPauseBtn" class="btn btn-primary" title="Space">Play</button>
+        <button id="stepBtn" class="btn" title="S">Step</button>
+        <button id="resetBtn" class="btn" title="R">Reset</button>
+        <label class="speed-control">
+          <span>Speed</span>
+          <select id="speedSelect">
+            <option value="1200">0.8x</option>
+            <option value="750" selected>1.3x</option>
+            <option value="350">2.8x</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Agents</span>
+        <strong class="kpi-value" id="kpiAgents">0 / 5</strong>
+        <span class="kpi-meta" id="kpiAgentsMeta">0 paused</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tasks Completed</span>
+        <strong class="kpi-value" id="kpiTasks">0 / 8</strong>
+        <span class="kpi-meta" id="kpiTasksMeta">0% complete</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Tokens</span>
+        <strong class="kpi-value" id="kpiTokens">0</strong>
+        <span class="kpi-meta">Across all agents</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Est. Fleet Cost</span>
+        <strong class="kpi-value" id="kpiCost">$0.000</strong>
+        <span class="kpi-meta">Role-weighted USD</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Faults / Retries</span>
+        <strong class="kpi-value" id="kpiErrors">0</strong>
+        <span class="kpi-meta" id="kpiFailedMeta">0 failed permanently</span>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel timeline-panel">
+        <div class="panel-header">
+          <h2>Execution Timeline (Swimlanes)</h2>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch running"></i>Running</span>
+            <span class="legend-item"><i class="swatch completed"></i>Completed</span>
+            <span class="legend-item"><i class="swatch failed"></i>Fault</span>
+          </div>
+        </div>
+        <div class="timeline-wrap">
+          <svg id="timelineSvg" viewBox="0 0 860 220" preserveAspectRatio="xMinYMid meet" role="img" aria-label="Agent execution timeline"></svg>
+        </div>
+      </section>
+
+      <section class="panel agents-panel">
+        <div class="panel-header">
+          <h2>Agent Fleet</h2>
+          <span class="hint">Click Fault to test retry recovery</span>
+        </div>
+        <div id="agentList" class="agent-list"></div>
+      </section>
+
+      <section class="panel queue-panel">
+        <div class="panel-header">
+          <h2>Task Queue &amp; Dispatch</h2>
+        </div>
+        <form id="dispatchForm" class="dispatch-form">
+          <input id="taskTitle" type="text" placeholder="Task title (e.g. Audit auth middleware)" required />
+          <select id="taskRole">
+            <option value="coder">coder</option>
+            <option value="planner">planner</option>
+            <option value="reviewer">reviewer</option>
+            <option value="tester">tester</option>
+          </select>
+          <input id="taskDuration" type="number" min="1" max="15" value="4" title="Duration (ticks)" />
+          <button type="submit" class="btn btn-primary">Dispatch</button>
+        </form>
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-header">
+          <h2>Live Orchestrator Log</h2>
+        </div>
+        <ul id="eventLog" class="event-log"></ul>
+      </section>
+    </main>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
