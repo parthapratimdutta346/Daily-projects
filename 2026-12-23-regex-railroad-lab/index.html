@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regex Railroad Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div>
+        <h1>Regex Railroad Lab</h1>
+        <p class="subtitle">Zero-dependency regex parser, SVG railroad diagrammer, match highlighter &amp; ReDoS risk linter.</p>
+      </div>
+      <div id="statusBadge" class="badge ok">Valid</div>
+    </header>
+
+    <section class="card controls">
+      <div class="row">
+        <label for="patternInput">Pattern</label>
+        <div class="pattern-bar">
+          <span class="slash">/</span>
+          <input id="patternInput" type="text" value="(?<![a-z])" spellcheck="false" />
+          <span class="slash">/</span>
+          <div class="flags">
+            <label><input type="checkbox" value="g" checked />g</label>
+            <label><input type="checkbox" value="i" />i</label>
+            <label><input type="checkbox" value="m" />m</label>
+            <label><input type="checkbox" value="s" />s</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets" id="presets">
+        <button data-preset="semver">SemVer</button>
+        <button data-preset="email">Email</button>
+        <button data-preset="date">ISO Date</button>
+        <button data-preset="hex">Hex Color</button>
+        <button data-preset="redos">ReDoS Risk</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Railroad Diagram</h2>
+        <span id="riskSummary" class="muted"></span>
+      </div>
+      <div id="diagram" class="diagram-wrap"></div>
+      <ul id="warnings" class="warnings"></ul>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Test Input</h2>
+        </div>
+        <textarea id="sampleInput" rows="6" spellcheck="false"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Highlighted Matches</h2>
+          <span id="matchCount" class="muted">0 matches</span>
+        </div>
+        <pre id="highlightOutput" class="highlight-box"></pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Capture Groups</h2>
+      </div>
+      <div id="groupsTable" class="table-wrap"></div>
+    </section>
+  </main>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+[
+  {
+    "name": "CDN Fresh Hit with s-maxage",
+    "input": {
+      "status": 200,
+      "sharedCache": true,
+      "elapsedSeconds": 45,
+      "responseHeaders": {
+        "Cache-Control": "public, max-age=30, s-maxage=120",
+        "Age": "10",
+        "ETag": "\"v42\""
+      }
+    }
+  },
+  {
+    "name": "Stale-While-Revalidate Background Refresh",
+    "input": {
+      "status": 200,
+      "sharedCache": true,
+      "elapsedSeconds": 75,
+      "responseHeaders": {
+        "Cache-Control": "public, max-age=60, stale-while-revalidate=30",
+        "ETag": "\"feed-99\""
+      }
+    }
+  },
+  {
+    "name": "Conditional ETag Validation (304 Not Modified)",
+    "input": {
+      "status": 200,
+      "sharedCache": false,
+      "elapsedSeconds": 10,
+      "responseHeaders": {
+        "Cache-Control": "no-cache",
+        "ETag": "W/\"abc-123\""
+      },
+      "requestHeaders": {
+        "If-None-Match": "\"abc-123\""
+      }
+    }
+  },
+  {
+    "name": "Vary Header Mismatch on Accept-Encoding",
+    "input": {
+      "status": 200,
+      "sharedCache": true,
+      "elapsedSeconds": 5,
+      "responseHeaders": {
+        "Cache-Control": "public, max-age=300",
+        "Vary": "Accept-Encoding"
+      },
+      "storedRequestHeaders": {
+        "Accept-Encoding": "gzip"
+      },
+      "requestHeaders": {
+        "Accept-Encoding": "br"
+      }
+    }
+  }
+]

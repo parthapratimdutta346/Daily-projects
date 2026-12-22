@@ -1,0 +1,14 @@
+{
+  "service": "billing-api",
+  "version": "1.4.0",
+  "replicas": 2,
+  "features": {
+    "webhooks": true,
+    "audit_export": false
+  },
+  "routes": [
+    "/health",
+    "/v1/invoices"
+  ],
+  "deprecated_flag": true
+}

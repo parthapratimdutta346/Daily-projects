@@ -1,0 +1,167 @@
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #0b1220;
+  --border: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: radial-gradient(circle at top, #172554 0%, var(--bg) 45%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 18px 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+h1 { margin: 0 0 6px; font-size: 1.8rem; }
+h2 { margin: 0; font-size: 1rem; color: #f8fafc; }
+.subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+
+.badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  border: 1px solid transparent;
+}
+.badge.ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+.badge.err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+.card {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pattern-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-top: 6px;
+}
+
+.slash { color: var(--accent); font-weight: 700; font-family: ui-monospace, monospace; }
+
+#patternInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  outline: none;
+}
+
+.flags { display: flex; gap: 10px; font-family: ui-monospace, monospace; font-size: 0.9rem; color: var(--muted); }
+.flags label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.presets button {
+  background: #0f172a;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.presets button:hover { border-color: var(--accent); color: #fff; }
+
+.diagram-wrap {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-x: auto;
+  min-height: 78px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+textarea, .highlight-box {
+  width: 100%;
+  margin: 0;
+  min-height: 140px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+mark {
+  background: rgba(56, 189, 248, 0.28);
+  color: #e0f2fe;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.warnings { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: 0.86rem; }
+.warnings li { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; }
+.warnings li.high { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+.warnings li.medium { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+.warnings li.info { border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-family: ui-monospace, monospace; }
+th { color: var(--muted); font-family: inherit; }
+
+/* SVG railroad styles */
+.rr-track, .rr-loop { fill: none; stroke: #64748b; stroke-width: 2; }
+.rr-loop { stroke: #f59e0b; stroke-dasharray: 4 3; }
+.rr-endpoint { fill: #38bdf8; }
+.rr-group { fill: rgba(56, 189, 248, 0.05); stroke: rgba(56, 189, 248, 0.35); stroke-dasharray: 5 4; }
+.rr-group-label { fill: #7dd3fc; font-size: 10px; font-family: ui-monospace, monospace; }
+.rr-quant { fill: #fbbf24; font-size: 11px; font-weight: 600; font-family: ui-monospace, monospace; }
+.rr-box { fill: #1e293b; stroke: #475569; stroke-width: 1.5; }
+.rr-literal { fill: #0f2a44; stroke: #38bdf8; }
+.rr-class { fill: #1e2f1e; stroke: #22c55e; }
+.rr-escape { fill: #2c2044; stroke: #a855f7; }
+.rr-anchor { fill: #3b2a14; stroke: #f59e0b; }
+.rr-wildcard { fill: #3a1e2e; stroke: #f472b6; }
+.rr-text { fill: #f1f5f9; font-size: 12px; font-family: ui-monospace, monospace; }
