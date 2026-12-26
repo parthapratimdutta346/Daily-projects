@@ -1,0 +1,17 @@
+[
+  {"op": "put", "key": "cfg:timeout_ms", "value": "1500"},
+  {"op": "put", "key": "cfg:retries", "value": "3"},
+  {"op": "put", "key": "cfg:region", "value": "ap-south-1"},
+  {"op": "put", "key": "user:101", "value": "ada"},
+  {"op": "put", "key": "user:102", "value": "grace"},
+  {"op": "put", "key": "user:103", "value": "linus"},
+  {"op": "put", "key": "user:102", "value": "grace-hopper"},
+  {"op": "delete", "key": "user:101"},
+  {"op": "get", "key": "user:101"},
+  {"op": "get", "key": "user:102"},
+  {"op": "get", "key": "user:999"},
+  {"op": "scan", "start": "cfg:", "end": "user:103"},
+  {"op": "flush"},
+  {"op": "compact"},
+  {"op": "scan", "start": "user:100", "end": "user:200"}
+]
