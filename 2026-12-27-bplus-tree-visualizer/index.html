@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B+ Tree Index Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>B+ Tree Index Visualizer</h1>
+        <p class="subtitle">Interactive balanced index engine with node splits, borrow/merge rebalancing, linked-leaf range scans, and structural invariant checks.</p>
+      </div>
+      <div class="badge-row">
+        <span id="invariant-badge" class="badge badge-ok">Invariants: PASS</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <label for="order-select">Order (M)</label>
+        <select id="order-select">
+          <option value="3">3 (max 2 keys)</option>
+          <option value="4" selected>4 (max 3 keys)</option>
+          <option value="5">5 (max 4 keys)</option>
+          <option value="6">6 (max 5 keys)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="key-input">Key (int)</label>
+        <input id="key-input" type="number" value="25" />
+      </div>
+
+      <div class="control-group">
+        <label for="val-input">Value</label>
+        <input id="val-input" type="text" value="row_25" />
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-insert" class="btn btn-primary">Insert</button>
+        <button id="btn-delete" class="btn btn-danger">Delete</button>
+        <button id="btn-search" class="btn">Search</button>
+      </div>
+
+      <div class="control-group range-group">
+        <label>Range Scan</label>
+        <div class="range-inputs">
+          <input id="range-start" type="number" value="10" aria-label="Range start" />
+          <span>to</span>
+          <input id="range-end" type="number" value="35" aria-label="Range end" />
+          <button id="btn-range" class="btn">Scan</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-preset-seq" class="btn btn-ghost">Sequential (1..12)</button>
+        <button id="btn-preset-rand" class="btn btn-ghost">Random (+10)</button>
+        <button id="btn-clear" class="btn btn-ghost">Reset</button>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="metric-card"><span>Keys</span><strong id="m-size">0</strong></div>
+      <div class="metric-card"><span>Height</span><strong id="m-height">1</strong></div>
+      <div class="metric-card"><span>Nodes</span><strong id="m-nodes">1</strong></div>
+      <div class="metric-card"><span>Leaves</span><strong id="m-leaves">1</strong></div>
+      <div class="metric-card"><span>Leaf Fill</span><strong id="m-fill">0%</strong></div>
+    </section>
+
+    <main class="workspace">
+      <div class="canvas-panel">
+        <div class="panel-head">
+          <h2>Tree Structure</h2>
+          <div class="legend">
+            <span class="leg"><i class="dot dot-internal"></i>Internal</span>
+            <span class="leg"><i class="dot dot-leaf"></i>Leaf</span>
+            <span class="leg"><i class="dot dot-active"></i>Active Path</span>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="tree-svg" width="1000" height="420" role="img" aria-label="B+ Tree Diagram"></svg>
+        </div>
+      </div>
+
+      <aside class="log-panel">
+        <div class="panel-head">
+          <h2>Operation Trace</h2>
+        </div>
+        <div id="range-output" class="range-output hidden"></div>
+        <ul id="trace-log" class="trace-log"></ul>
+      </aside>
+    </main>
+  </div>
+
+  <script src="bplus_tree.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
