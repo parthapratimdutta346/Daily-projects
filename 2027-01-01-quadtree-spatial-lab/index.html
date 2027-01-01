@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quadtree Spatial Index Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Quadtree Spatial Index Lab</h1>
+        <p class="subtitle">
+          Interactive 2D Region Quadtree with bounding-box pruning, circular range scans, best-first branch-and-bound k-NN, and collision detection
+        </p>
+      </div>
+      <div class="invariant-pill" id="invariantPill">Invariants: Valid</div>
+    </header>
+
+    <section class="toolbar">
+      <div class="control-group">
+        <label class="group-label">Interaction Mode</label>
+        <div class="segmented" id="modeButtons">
+          <button type="button" data-mode="insert" class="active">Insert</button>
+          <button type="button" data-mode="rect">Rect Query</button>
+          <button type="button" data-mode="circle">Circle Query</button>
+          <button type="button" data-mode="knn">k-NN</button>
+          <button type="button" data-mode="delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="group-label" for="presetSelect">Dataset Preset</label>
+        <div class="inline-controls">
+          <select id="presetSelect">
+            <option value="clustered-cities">Clustered Cities</option>
+            <option value="galaxy-spiral">Galaxy Spiral</option>
+            <option value="diagonal-corridor">Diagonal Corridor</option>
+            <option value="uniform-random">Uniform Random</option>
+          </select>
+          <button type="button" id="loadPresetBtn">Load Preset</button>
+          <button type="button" id="addBatchBtn">+40 Points</button>
+          <button type="button" id="clearBtn" class="danger">Clear</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="group-label">Tree Parameters</label>
+        <div class="sliders">
+          <label class="slider-item">
+            <span>Capacity: <strong id="capacityValue">4</strong></span>
+            <input type="range" id="capacitySlider" min="1" max="12" value="4" />
+          </label>
+          <label class="slider-item">
+            <span>Max Depth: <strong id="depthSliderValue">9</strong></span>
+            <input type="range" id="depthSlider" min="3" max="12" value="9" />
+          </label>
+          <label class="slider-item">
+            <span>k-NN (k): <strong id="kValue">5</strong></span>
+            <input type="range" id="kSlider" min="1" max="15" value="5" />
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group toggles">
+        <label class="checkbox-pill">
+          <input type="checkbox" id="showGridCheck" checked />
+          <span>Show Grid</span>
+        </label>
+        <label class="checkbox-pill">
+          <input type="checkbox" id="showPrunedCheck" checked />
+          <span>Highlight Pruned</span>
+        </label>
+        <label class="checkbox-pill">
+          <input type="checkbox" id="animateCheck" />
+          <span>Animate + Collisions</span>
+        </label>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="canvas-panel card">
+        <div class="panel-header">
+          <span class="panel-title">2D Spatial Viewport</span>
+          <span class="hint" id="modeHint">Click or drag to insert spatial points</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="spatialCanvas" width="840" height="560"></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="swatch swatch-point"></i> Point</span>
+          <span><i class="swatch swatch-match"></i> Matched / Neighbor</span>
+          <span><i class="swatch swatch-visited"></i> Visited Quadrant</span>
+          <span><i class="swatch swatch-pruned"></i> Pruned Quadrant</span>
+          <span><i class="swatch swatch-collision"></i> Collision Pair</span>
+        </div>
+      </section>
+
+      <aside class="inspector-panel">
+        <div class="card metrics-card">
+          <div class="panel-header">
+            <span class="panel-title">Index &amp; Query Telemetry</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Points (N)</span>
+              <span class="metric-val" id="statPoints">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Nodes (Int / Leaf)</span>
+              <span class="metric-val" id="statNodes">0 / 1</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Tree Depth</span>
+              <span class="metric-val" id="statDepth">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Avg Leaf Fill</span>
+              <span class="metric-val" id="statFill">0.0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Visited / Pruned</span>
+              <span class="metric-val" id="statVisitPrune">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Point Checks (QT / BF)</span>
+              <span class="metric-val" id="statChecks">—</span>
+            </div>
+            <div class="metric wide">
+              <span class="metric-label">Search Speedup vs Brute Force</span>
+              <span class="metric-val accent" id="statSpeedup">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card hierarchy-card">
+          <div class="panel-header">
+            <span class="panel-title">Tree Hierarchy</span>
+            <span class="hint">Hover a node to spotlight bounds</span>
+          </div>
+          <div class="tree-list" id="treeList"></div>
+        </div>
+
+        <div class="card log-card">
+          <div class="panel-header">
+            <span class="panel-title">Operation Trace</span>
+          </div>
+          <ul class="trace-log" id="traceLog"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="quadtree.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
